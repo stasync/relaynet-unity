@@ -225,7 +225,7 @@ namespace Keel.RelayNet.StateManagement
             }
 
             // Remove absent objects.
-            using (var objectUids = NetListPool<NetObjectUid>.RentKeys(_currentObjectStates))
+            using var objectUids = NoAllocKeys<NetObjectUid>.Rent(_currentObjectStates);
             foreach (var objectUid in objectUids)
             {
                 if (!snapshot.Objects.ContainsKey(objectUid))
@@ -259,5 +259,9 @@ namespace Keel.RelayNet.StateManagement
             if (!IsValid)
                 throw new InvalidOperationException($"Object of type '{GetType().FullName}' is invalid.");
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private protected NoAllocKeys<NetObjectUid>.List GetNetObjectIteratorNoAlloc() =>
+            NoAllocKeys<NetObjectUid>.Rent(_currentObjectStates);
     }
 }

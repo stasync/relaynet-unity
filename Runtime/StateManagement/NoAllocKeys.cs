@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace Keel.RelayNet.StateManagement
 {
@@ -13,25 +14,19 @@ namespace Keel.RelayNet.StateManagement
     /// </code>
     /// A loop inside another one gets a list of its own.
     /// </summary>
-    internal static class NetListPool<T>
+    internal static class NoAllocKeys<T>
     {
         private static readonly Stack<List<T>> s_pool = new();
 
-        internal static PooledList RentKeys<TValue>(IReadOnlyDictionary<T, TValue> source)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static List Rent<TValue>(Dictionary<T, TValue> source)
         {
-            // Every source is a Dictionary (ObjectStates is one behind its interface). Looping over the Dictionary's own Keys
-            // uses its struct enumerator; through IReadOnlyDictionary.Keys it would be boxed, one allocation per call.
-            var dictionary = (Dictionary<T, TValue>)source;
-
-            var list = s_pool.Count > 0 ? s_pool.Pop() : new List<T>(dictionary.Count);
-
-            // Not AddRange: on Mono it copies an ICollection through a temporary array.
-            foreach (var key in dictionary.Keys)
-                list.Add(key);
-
-            return new PooledList(list);
+            var list = s_pool.Count > 0 ? s_pool.Pop() : new List<T>(source.Count);
+            list.AddRange(source.Keys);
+            return new List(list);
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void Return(List<T> list)
         {
             list.Clear();
@@ -39,15 +34,15 @@ namespace Keel.RelayNet.StateManagement
         }
 
         /// <summary>
-        /// Keys rented from <see cref="NetListPool{T}"/>: loop over them, and dispose this to give the list back. A struct,
+        /// Keys rented from <see cref="NoAllocKeys{T}"/>: loop over them, and dispose this to give the list back. A struct,
         /// so neither <c>using</c> nor <c>foreach</c> allocates. Dispose it once, through <c>using</c>: disposing a copy as
         /// well would return the list twice, and two later loops would share it.
         /// </summary>
-        internal readonly struct PooledList : IDisposable
+        internal readonly struct List : IDisposable
         {
             private readonly List<T> _list;
 
-            internal PooledList(List<T> list) =>
+            internal List(List<T> list) =>
                 _list = list;
 
             public List<T>.Enumerator GetEnumerator() =>

@@ -82,7 +82,7 @@ namespace Keel.RelayNet.StateManagement
         public NetWorldRuntime(Func<ClientUid> masterClientUidProvider, string worldName = "NetworkWorldRoot") : base(NetWorldId.Allocate(), worldName)
         {
             _masterClientUidProvider = masterClientUidProvider ?? throw new ArgumentNullException(nameof(masterClientUidProvider));
-            foreach (var ruleType in Keel.Utils.Types.Lookup<NetObjectOwnershipDistributionRule>.Value)
+            foreach (var ruleType in Utils.Types.Lookup<NetObjectOwnershipDistributionRule>.Value)
             {
                 if (Activator.CreateInstance(ruleType) is NetObjectOwnershipDistributionRule instance)
                     _ownershipDistributionRules.Add(instance);
@@ -324,35 +324,35 @@ namespace Keel.RelayNet.StateManagement
             {
                 // Update remotes.
                 {
-                    using (var clientUids = NetListPool<ClientUid>.RentKeys(remotePlayersUpdateRequests))
-                    foreach (var clientUid in clientUids)
-                    {
-                        var snapshot = remotePlayersUpdateRequests[clientUid];
-                        var player = Players.Get(clientUid);
+                    using (var clientUids = NoAllocKeys<ClientUid>.Rent(remotePlayersUpdateRequests))
+                        foreach (var clientUid in clientUids)
+                        {
+                            var snapshot = remotePlayersUpdateRequests[clientUid];
+                            var player = Players.Get(clientUid);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                        if (player != null && player.IsLocal())
-                            throw new InvalidOperationException($"Received a state update for the local player '{clientUid}'.");
+                            if (player != null && player.IsLocal())
+                                throw new InvalidOperationException($"Received a state update for the local player '{clientUid}'.");
 #endif
 
-                        // Player doesn't exist.
-                        if (player == null)
-                        {
-                            // Create new.
-                            player = Players.Register(snapshot.Uid, isLocal: false);
+                            // Player doesn't exist.
+                            if (player == null)
+                            {
+                                // Create new.
+                                player = Players.Register(snapshot.Uid, isLocal: false);
 
-                            // Notify player registered.
-                            PlayerAdded(player.ToSnapshot());
+                                // Notify player registered.
+                                PlayerAdded(player.ToSnapshot());
+                            }
+
+                            var wasInGameScene = player.IsReady;
+                            // Restore player.
+                            player.RestoreFromSnapshot(snapshot);
+
+                            // Remote player loads scene.
+                            if (player.IsReady && !wasInGameScene)
+                                PlayerBecomesReady(player.ToSnapshot());
                         }
-
-                        var wasInGameScene = player.IsReady;
-                        // Restore player.
-                        player.RestoreFromSnapshot(snapshot);
-
-                        // Remote player loads scene.
-                        if (player.IsReady && !wasInGameScene)
-                            PlayerBecomesReady(player.ToSnapshot());
-                    }
 
                     remotePlayersUpdateRequests.Clear();
                 }
@@ -375,85 +375,85 @@ namespace Keel.RelayNet.StateManagement
             void UpdateRemoteObjectsStates()
             {
                 // Process incoming update requests.
-                using (var uids = NetListPool<NetObjectUid>.RentKeys(remoteObjectUpdateRequests))
-                foreach (var uid in uids)
-                {
-                    var snapshot = remoteObjectUpdateRequests[uid];
-
-                    if (!snapshot.ObjectUid.IsValid)
-                        throw new InvalidOperationException($"Invalid Uid: '{snapshot.ObjectUid}'  Prefab: '{snapshot.PrefabUid}'");
-
-                    // Check if the owner exists.
-                    // NOTE: it's equally "unsafe" to either drop and apply this packet. However, I think it's better to drop it.
-                    if (!Players.Contains(snapshot.OwnerUid))
+                using (var uids = NoAllocKeys<NetObjectUid>.Rent(remoteObjectUpdateRequests))
+                    foreach (var uid in uids)
                     {
+                        var snapshot = remoteObjectUpdateRequests[uid];
+
+                        if (!snapshot.ObjectUid.IsValid)
+                            throw new InvalidOperationException($"Invalid Uid: '{snapshot.ObjectUid}'  Prefab: '{snapshot.PrefabUid}'");
+
+                        // Check if the owner exists.
+                        // NOTE: it's equally "unsafe" to either drop and apply this packet. However, I think it's better to drop it.
+                        if (!Players.Contains(snapshot.OwnerUid))
+                        {
+                            remoteObjectUpdateRequests.Remove(uid);
+                            continue;
+                        }
+
+                        // Object exists, just update.
+                        if (ObjectStates.TryGetValue(snapshot.ObjectUid, out var objState))
+                        {
+                            objState.ChangeObjectRemotely(snapshot);
+                            remoteObjectUpdateRequests.Remove(uid);
+
+                            if (objState.StateChangeType == NetObjectStateChangeRequestType.RemoveHard)
+                                RemoveObject(snapshot.ObjectUid);
+
+                            continue;
+                        }
+
+                        // Object doesn't exist - check the state change type (should be at least unreliable update).
+                        if (snapshot.StateChangeType < NetObjectStateChangeRequestType.UnreliableUpdate)
+                            continue;
+
+                        // Object was removed remotely - no need to proceed, just clear all the queues.
+                        if (snapshot.StateChangeType is NetObjectStateChangeRequestType.RemoveHard or NetObjectStateChangeRequestType.RemoveSoft)
+                        {
+                            Debug.LogError($"Remote update snapshot for object with Uid: '{snapshot.ObjectUid}:{snapshot.PrefabUid}' has state '{snapshot.StateChangeType}', but object doesn't exist.");
+
+                            _unregisteredSceneObjects.Remove(snapshot.ObjectUid);
+
+                            remoteObjectUpdateRequests.Remove(uid);
+                            continue;
+                        }
+
+                        // Create a new state.
+                        var newState = new NetObjectState(Players.Get, snapshot);
+                        AddObject(newState);
+
+                        if (_unregisteredSceneObjects.TryGetValue(snapshot.ObjectUid, out var unregisteredSceneObject))
+                        {
+                            View.RegisterExistedObjectView(newState, unregisteredSceneObject.Identity);
+                            _unregisteredSceneObjects.Remove(snapshot.ObjectUid);
+                        }
+
                         remoteObjectUpdateRequests.Remove(uid);
-                        continue;
                     }
-
-                    // Object exists, just update.
-                    if (ObjectStates.TryGetValue(snapshot.ObjectUid, out var objState))
-                    {
-                        objState.ChangeObjectRemotely(snapshot);
-                        remoteObjectUpdateRequests.Remove(uid);
-
-                        if (objState.StateChangeType == NetObjectStateChangeRequestType.RemoveHard)
-                            RemoveObject(snapshot.ObjectUid);
-
-                        continue;
-                    }
-
-                    // Object doesn't exist - check the state change type (should be at least unreliable update).
-                    if (snapshot.StateChangeType < NetObjectStateChangeRequestType.UnreliableUpdate)
-                        continue;
-
-                    // Object was removed remotely - no need to proceed, just clear all the queues.
-                    if (snapshot.StateChangeType is NetObjectStateChangeRequestType.RemoveHard or NetObjectStateChangeRequestType.RemoveSoft)
-                    {
-                        Debug.LogError($"Remote update snapshot for object with Uid: '{snapshot.ObjectUid}:{snapshot.PrefabUid}' has state '{snapshot.StateChangeType}', but object doesn't exist.");
-
-                        _unregisteredSceneObjects.Remove(snapshot.ObjectUid);
-
-                        remoteObjectUpdateRequests.Remove(uid);
-                        continue;
-                    }
-
-                    // Create a new state.
-                    var newState = new NetObjectState(Players.Get, snapshot);
-                    AddObject(newState);
-
-                    if (_unregisteredSceneObjects.TryGetValue(snapshot.ObjectUid, out var unregisteredSceneObject))
-                    {
-                        View.RegisterExistedObjectView(newState, unregisteredSceneObject.Identity);
-                        _unregisteredSceneObjects.Remove(snapshot.ObjectUid);
-                    }
-
-                    remoteObjectUpdateRequests.Remove(uid);
-                }
 
                 // Validate objects lifetime.
-                using (var uids = NetListPool<NetObjectUid>.RentKeys(ObjectStates))
-                foreach (var uid in uids)
-                {
-                    var state = ObjectStates[uid];
+                using (var uids = NoAllocKeys<NetObjectUid>.Rent(ObjectStates))
+                    foreach (var uid in uids)
+                    {
+                        var state = ObjectStates[uid];
 
-                    // Skip local objects.
-                    if (state.IsOwnedByLocalPlayer)
-                        continue;
+                        // Skip local objects.
+                        if (state.IsOwnedByLocalPlayer)
+                            continue;
 
-                    var timeDelta = Time - state.WorldTime;
-                    if (timeDelta < AUTO_REMOVE_REMOTE_OBJECT_TIME_S)
-                        continue;
+                        var timeDelta = Time - state.WorldTime;
+                        if (timeDelta < AUTO_REMOVE_REMOTE_OBJECT_TIME_S)
+                            continue;
 
-                    remoteObjectUpdateRequests.Remove(uid);
-                    RemoveObject(uid);
-                }
+                        remoteObjectUpdateRequests.Remove(uid);
+                        RemoveObject(uid);
+                    }
             }
 
             // Update RPC requests - calling rpc without authority.
             void UpdateRpcRequestsWithoutAuthority()
             {
-                using (var uids = NetListPool<NetObjectUid>.RentKeys(ObjectStates))
+                using var uids = NoAllocKeys<NetObjectUid>.Rent(ObjectStates);
                 foreach (var uid in uids)
                 {
                     var state = ObjectStates[uid];
@@ -473,61 +473,61 @@ namespace Keel.RelayNet.StateManagement
                 // Process unregistered scene objects.
                 if (Players.LocalPlayer != null && Players.LocalPlayer.IsMaster() && _unregisteredSceneObjects.Count > 0)
                 {
-                    using (var uids = NetListPool<NetObjectUid>.RentKeys(_unregisteredSceneObjects))
-                    foreach (var uid in uids)
-                    {
-                        var sceneIdentity = _unregisteredSceneObjects[uid];
+                    using (var uids = NoAllocKeys<NetObjectUid>.Rent(_unregisteredSceneObjects))
+                        foreach (var uid in uids)
+                        {
+                            var sceneIdentity = _unregisteredSceneObjects[uid];
 
-                        var newState = new NetObjectState(Players.Get, sceneIdentity.SceneObjectId, sceneIdentity.PrefabUid, shared: true, owner: Players.LocalPlayer.Uid);
-                        AddObject(newState);
-                        newState.ScheduleUpdate(NetObjectStateChangeRequestType.UnreliableUpdate);
+                            var newState = new NetObjectState(Players.Get, sceneIdentity.SceneObjectId, sceneIdentity.PrefabUid, shared: true, owner: Players.LocalPlayer.Uid);
+                            AddObject(newState);
+                            newState.ScheduleUpdate(NetObjectStateChangeRequestType.UnreliableUpdate);
 
-                        View.RegisterExistedObjectView(newState, sceneIdentity.Identity);
-                    }
+                            View.RegisterExistedObjectView(newState, sceneIdentity.Identity);
+                        }
 
                     _unregisteredSceneObjects.Clear();
                 }
 
                 // Update and send local objects.
-                using (var uids = NetListPool<NetObjectUid>.RentKeys(ObjectStates))
-                foreach (var uid in uids)
-                {
-                    var state = ObjectStates[uid];
-
-                    // Skip remote objects.
-                    if (!state.IsOwnedByLocalPlayer)
-                        continue;
-
-                    // Check if state replication is not allowed for the state.
-                    if (_objectSendBlacklist.Contains(uid))
-                        continue;
-
-                    var deliveryMethod = DeliveryMethod.Unreliable;
-                    if (state.StateChangeType is NetObjectStateChangeRequestType.ReliableUpdate or NetObjectStateChangeRequestType.ReliableUpdateOwnerChange)
-                        deliveryMethod = DeliveryMethod.Reliable;
-
-                    state.PrepareForSerialization(Time);
-
-                    _writer.SeekZero();
-                    _writer.WriteByte((byte)NetWorldRuntimeChangeOp.ObjectStateUpdate);
-                    state.ToSnapshot().Serialize(_writer);
-                    DataSendRequested(data: _writer.ToArray(), deliveryMethod);
-
-                    switch (state.StateChangeType)
+                using (var uids = NoAllocKeys<NetObjectUid>.Rent(ObjectStates))
+                    foreach (var uid in uids)
                     {
-                        case NetObjectStateChangeRequestType.RemoveHard:
-                            RemoveObject(uid);
-                            break;
+                        var state = ObjectStates[uid];
 
-                        case NetObjectStateChangeRequestType.RemoveSoft:
-                            var view = View.GetObjectView(uid);
-                            if (view != null)
-                                view.OnSoftDestroyRequestedLocallyInternal();
+                        // Skip remote objects.
+                        if (!state.IsOwnedByLocalPlayer)
+                            continue;
 
-                            state.ScheduleUpdate(NetObjectStateChangeRequestType.RemoveHard);
-                            break;
+                        // Check if state replication is not allowed for the state.
+                        if (_objectSendBlacklist.Contains(uid))
+                            continue;
+
+                        var deliveryMethod = DeliveryMethod.Unreliable;
+                        if (state.StateChangeType is NetObjectStateChangeRequestType.ReliableUpdate or NetObjectStateChangeRequestType.ReliableUpdateOwnerChange)
+                            deliveryMethod = DeliveryMethod.Reliable;
+
+                        state.PrepareForSerialization(Time);
+
+                        _writer.SeekZero();
+                        _writer.WriteByte((byte)NetWorldRuntimeChangeOp.ObjectStateUpdate);
+                        state.ToSnapshot().Serialize(_writer);
+                        DataSendRequested(data: _writer.ToArray(), deliveryMethod);
+
+                        switch (state.StateChangeType)
+                        {
+                            case NetObjectStateChangeRequestType.RemoveHard:
+                                RemoveObject(uid);
+                                break;
+
+                            case NetObjectStateChangeRequestType.RemoveSoft:
+                                var view = View.GetObjectView(uid);
+                                if (view != null)
+                                    view.OnSoftDestroyRequestedLocallyInternal();
+
+                                state.ScheduleUpdate(NetObjectStateChangeRequestType.RemoveHard);
+                                break;
+                        }
                     }
-                }
             }
 
             // Logic that handles automatic ownership distribution.
@@ -536,7 +536,7 @@ namespace Keel.RelayNet.StateManagement
                 // Cleanup validation lookup times.
                 if (_lastObjectOwnershipValidationTimeLookup.Count > 0)
                 {
-                    using (var uids = NetListPool<NetObjectUid>.RentKeys(_lastObjectOwnershipValidationTimeLookup))
+                    using var uids = NoAllocKeys<NetObjectUid>.Rent(_lastObjectOwnershipValidationTimeLookup);
                     foreach (var uid in uids)
                     {
                         if (Time >= _lastObjectOwnershipValidationTimeLookup[uid])
@@ -605,7 +605,7 @@ namespace Keel.RelayNet.StateManagement
                     _nextOwnershipDistributionUpdateTime = Time + OWNERSHIP_DISTRIBUTION_UPDATE_RATE;
 
                     // Iterate over the objects to request ownership.
-                    using (var uids = NetListPool<NetObjectUid>.RentKeys(ObjectStates))
+                    using var uids = NoAllocKeys<NetObjectUid>.Rent(ObjectStates);
                     foreach (var uid in uids)
                     {
                         var state = ObjectStates[uid];
@@ -751,7 +751,7 @@ namespace Keel.RelayNet.StateManagement
 
             PlayerRemoved(removedPlayerSnapshot);
 
-            using (var objectUids = NetListPool<NetObjectUid>.RentKeys(ObjectStates))
+            using var objectUids = NoAllocKeys<NetObjectUid>.Rent(_currentObjectStates);
             foreach (var objectUid in objectUids)
             {
                 var state = ObjectStates[objectUid];

@@ -20,7 +20,7 @@ namespace Keel.RelayNet.StateManagement.Values.Serialization
 
         static NetworkValueSerializationAPI()
         {
-            foreach (var type in Keel.Utils.Types.Lookup<VariableSerializer>.Value)
+            foreach (var type in Utils.Types.Lookup<VariableSerializer>.Value)
             {
                 var genericArguments = type.BaseType!.GetGenericArguments();
                 var targetType = genericArguments[0];
