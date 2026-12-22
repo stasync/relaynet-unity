@@ -8,7 +8,7 @@ namespace Keel.RelayNet.StateManagement
 {
     public abstract class NetWorld
     {
-        public static IReadOnlyDictionary<NetWorldId, NetWorld> All => s_all;
+        public static ReadOnlyDictionaryView<NetWorldId, NetWorld> All => new(s_all);
         private static readonly Dictionary<NetWorldId, NetWorld> s_all = new();
 
         public event Action<float> Updated = delegate { };
@@ -29,7 +29,7 @@ namespace Keel.RelayNet.StateManagement
 
         public bool IsReplica => SourceId.IsValid;
 
-        public IReadOnlyDictionary<NetObjectUid, NetObjectState> ObjectStates => _currentObjectStates;
+        public ReadOnlyDictionaryView<NetObjectUid, NetObjectState> ObjectStates => new(_currentObjectStates);
         private readonly Dictionary<NetObjectUid, NetObjectState> _currentObjectStates = new();
 
         public readonly NetWorldPlayersCollection Players;

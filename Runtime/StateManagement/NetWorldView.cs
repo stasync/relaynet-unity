@@ -18,10 +18,10 @@ namespace Keel.RelayNet.StateManagement
         private NetWorld _world;
         private bool _initialized;
 
-        public IReadOnlyDictionary<NetObjectUid, NetObjectIdentity> CurrentObjectViews => _currentObjectViews;
+        public ReadOnlyDictionaryView<NetObjectUid, NetObjectIdentity> CurrentObjectViews => new(_currentObjectViews);
         private readonly Dictionary<NetObjectUid, NetObjectIdentity> _currentObjectViews = new();
 
-        public IReadOnlyDictionary<NetObjectUid, NetObjectIdentity> TemporaryUnregisteredViews => _temporaryUnregisteredViews;
+        public ReadOnlyDictionaryView<NetObjectUid, NetObjectIdentity> TemporaryUnregisteredViews => new(_temporaryUnregisteredViews);
         private readonly Dictionary<NetObjectUid, NetObjectIdentity> _temporaryUnregisteredViews = new();
 
         private Scene _worldScene;

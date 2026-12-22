@@ -17,7 +17,7 @@ namespace Keel.RelayNet
         /// Every session alive at the moment, in creation order. Kept for the debug tooling - there is no other way to
         /// reach a session from the outside, whoever creates a session holds its own reference.
         /// </summary>
-        public static IReadOnlyList<NetSession> All => s_all;
+        public static ReadOnlyListView<NetSession> All => new(s_all);
         private static readonly List<NetSession> s_all = new();
 
         public event Action Disposed = delegate { };

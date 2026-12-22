@@ -5,7 +5,7 @@ namespace Keel.RelayNet.StateManagement.Snapshots
 {
     public readonly struct NetObjectRpcBufferSnapshot
     {
-        public readonly IReadOnlyList<NetObjectRpcStateSnapshot> TemporalBuffer;
+        public readonly ReadOnlyListView<NetObjectRpcStateSnapshot> TemporalBuffer;
 
         internal NetObjectRpcBufferSnapshot(NetObjectRpcBuffer state)
         {
@@ -13,7 +13,7 @@ namespace Keel.RelayNet.StateManagement.Snapshots
             foreach (var rpc in state.TemporalBuffer)
                 temporalBuffer.Add(rpc.ToSnapshot());
 
-            TemporalBuffer = temporalBuffer;
+            TemporalBuffer = new(temporalBuffer);
         }
 
         internal NetObjectRpcBufferSnapshot(NetReader reader)
@@ -23,7 +23,7 @@ namespace Keel.RelayNet.StateManagement.Snapshots
             for (var index = 0; index < temporalBufferLength; index++)
                 temporalBuffer.Add(new NetObjectRpcStateSnapshot(reader));
 
-            TemporalBuffer = temporalBuffer;
+            TemporalBuffer = new(temporalBuffer);
         }
 
         internal void Serialize(NetWriter writer)

@@ -9,7 +9,7 @@ namespace Keel.RelayNet.StateManagement.Snapshots
 
         public readonly byte[] Data;
 
-        internal NetObjectDataCollectionSnapshot(IReadOnlyCollection<NetObjectStateData> dataCollection)
+        internal NetObjectDataCollectionSnapshot(Dictionary<int, NetObjectStateData>.ValueCollection dataCollection)
         {
             s_writer.SeekZero();
 

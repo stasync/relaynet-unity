@@ -42,7 +42,7 @@ namespace Keel.RelayNet.StateManagement
 
         public bool IsTagObjectForCurrentOwner => Owner != null && Owner.HasTagObject(Uid);
 
-        internal IReadOnlyCollection<RpcWithoutAuthorityRequest> RpcWithoutAuthorityRequests => _rpcWithoutAuthorityRequests;
+        internal ReadOnlyListView<RpcWithoutAuthorityRequest> RpcWithoutAuthorityRequests => new(_rpcWithoutAuthorityRequests);
         public event Action OwnerChanged = delegate { };
         public event Action<NetObjectStateChangeRequestType> LocalUpdateRequest = delegate { };
         public event Action Invalidated = delegate { };

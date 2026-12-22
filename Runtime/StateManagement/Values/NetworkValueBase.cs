@@ -29,12 +29,12 @@ namespace Keel.RelayNet.StateManagement.Values
 
         public abstract int GetValueHashCode();
 
-        private static readonly Dictionary<Type, IReadOnlyList<FieldInfo>> s_fieldCache = new();
+        private static readonly Dictionary<Type, List<FieldInfo>> s_fieldCache = new();
 
-        internal static IReadOnlyList<FieldInfo> GetFields(Type type)
+        internal static ReadOnlyListView<FieldInfo> GetFields(Type type)
         {
             if (s_fieldCache.TryGetValue(type, out var result))
-                return result;
+                return new(result);
 
             var newFieldList = new List<FieldInfo>();
             s_fieldCache.Add(type, newFieldList);
@@ -53,7 +53,7 @@ namespace Keel.RelayNet.StateManagement.Values
                 newFieldList.Add(fieldInfo);
             }
 
-            return newFieldList;
+            return new(newFieldList);
         }
     }
 }

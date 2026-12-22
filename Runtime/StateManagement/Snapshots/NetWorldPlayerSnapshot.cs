@@ -10,7 +10,7 @@ namespace Keel.RelayNet.StateManagement.Snapshots
         public readonly bool IsInGameScene;
         public readonly DevicePlatform Platform;
         public readonly int RTTMs;
-        public readonly IReadOnlyCollection<NetObjectUid> TagObjects;
+        public readonly ReadOnlyListView<NetObjectUid> TagObjects;
         public readonly NetObjectUid MainTagObject;
         public readonly NetworkPropertiesSnapshot Properties;
         public readonly float WorldTime;
@@ -22,7 +22,12 @@ namespace Keel.RelayNet.StateManagement.Snapshots
             IsInGameScene = player.IsReady;
             Platform = player.Platform;
             RTTMs = player.RttMs;
-            TagObjects = new List<NetObjectUid>(player.TagObjectUidCollection);
+
+            var tagObjects = new List<NetObjectUid>(player.TagObjectUidCollection.Count);
+            foreach (var tagObjectUid in player.TagObjectUidCollection)
+                tagObjects.Add(tagObjectUid);
+
+            TagObjects = new(tagObjects);
             MainTagObject = player.MainTagObjectUid;
             Properties = player.Properties.ToSnapshot();
             WorldTime = player.WorldTime;
@@ -41,7 +46,7 @@ namespace Keel.RelayNet.StateManagement.Snapshots
             for (var i = 0; i < tagObjectCount; i++)
                 newTagObjects.Add(reader.ReadNetObjectUid());
 
-            TagObjects = newTagObjects;
+            TagObjects = new(newTagObjects);
             MainTagObject = reader.ReadNetObjectUid();
             Properties = new NetworkPropertiesSnapshot(reader.ReadBytesAndSize());
             WorldTime = reader.ReadSingle();

@@ -14,7 +14,7 @@ namespace Keel.RelayNet
     {
         public delegate void DataReceivedDelegate(ClientUid senderConnectionId, uint userDataOpCode, byte[] data, DeliveryMethod deliveryMethod);
 
-        public IReadOnlyCollection<ClientUid> ConnectedClients => _connectedClients;
+        public ReadOnlySetView<ClientUid> ConnectedClients => new(_connectedClients);
         private readonly HashSet<ClientUid> _connectedClients = new();
 
         public event Action LocalUserDisconnected = delegate { };

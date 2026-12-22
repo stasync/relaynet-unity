@@ -337,8 +337,8 @@ namespace Keel.RelayNet.Editor
         private void DrawPendingObjects(NetWorldRuntime world)
         {
             var unregisteredSceneObjects = world.UnregisteredSceneObjects;
-            var pendingViews = world.View == null ? null : world.View.TemporaryUnregisteredViews;
-            if (unregisteredSceneObjects.Count == 0 && (pendingViews == null || pendingViews.Count == 0))
+            var pendingViewCount = world.View == null ? 0 : world.View.TemporaryUnregisteredViews.Count;
+            if (unregisteredSceneObjects.Count == 0 && pendingViewCount == 0)
                 return;
 
             NetDebugEditorGUI.Section("Waiting");
@@ -355,13 +355,13 @@ namespace Keel.RelayNet.Editor
                 }
             }
 
-            if (pendingViews is { Count: > 0 })
+            if (pendingViewCount > 0)
             {
-                _pendingViewsExpanded = EditorGUILayout.Foldout(_pendingViewsExpanded, $"Views waiting for their state ({pendingViews.Count})", toggleOnLabelClick: true);
+                _pendingViewsExpanded = EditorGUILayout.Foldout(_pendingViewsExpanded, $"Views waiting for their state ({pendingViewCount})", toggleOnLabelClick: true);
                 if (_pendingViewsExpanded)
                 {
                     EditorGUI.indentLevel++;
-                    foreach (var pair in pendingViews)
+                    foreach (var pair in world.View.TemporaryUnregisteredViews)
                         EditorGUILayout.ObjectField($"Uid {pair.Key}", pair.Value, typeof(NetObjectIdentity), allowSceneObjects: true);
                     EditorGUI.indentLevel--;
                 }

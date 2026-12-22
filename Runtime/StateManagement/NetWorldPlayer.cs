@@ -73,7 +73,7 @@ namespace Keel.RelayNet.StateManagement
 
         public readonly NetProperties Properties;
 
-        public IReadOnlyCollection<NetObjectUid> TagObjectUidCollection => _tagObjectUidCollection;
+        public ReadOnlySetView<NetObjectUid> TagObjectUidCollection => new(_tagObjectUidCollection);
         private readonly HashSet<NetObjectUid> _tagObjectUidCollection = new();
 
         public NetObjectUid MainTagObjectUid { get; private set; } = NetObjectUid.Invalid;

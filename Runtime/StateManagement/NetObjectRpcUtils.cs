@@ -9,7 +9,7 @@ namespace Keel.RelayNet.StateManagement
     {
         private static readonly Dictionary<MethodInfo, bool> s_methodValidityCache = new();
 
-        private static readonly Dictionary<Type, IReadOnlyList<MethodInfo>> s_autoRegisterRpcHandlerMethodsCache = new();
+        private static readonly Dictionary<Type, List<MethodInfo>> s_autoRegisterRpcHandlerMethodsCache = new();
         private static readonly Dictionary<Type, Dictionary<MethodInfo, int>> s_delegateHashLookup = new();
 
         /// <summary>
@@ -83,10 +83,10 @@ namespace Keel.RelayNet.StateManagement
             return default;
         }
 
-        public static IReadOnlyList<MethodInfo> GetAutoRegisterRpcHandlers(Type type)
+        public static ReadOnlyListView<MethodInfo> GetAutoRegisterRpcHandlers(Type type)
         {
             if (s_autoRegisterRpcHandlerMethodsCache.TryGetValue(type, out var result))
-                return result;
+                return new(result);
 
             var methodCollection = new List<MethodInfo>();
             s_autoRegisterRpcHandlerMethodsCache.Add(type, methodCollection);
@@ -107,7 +107,7 @@ namespace Keel.RelayNet.StateManagement
                 methodCollection.Add(methodInfo);
             }
 
-            return methodCollection;
+            return new(methodCollection);
         }
 
         internal static class UidAllocator

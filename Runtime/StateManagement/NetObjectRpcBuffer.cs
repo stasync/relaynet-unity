@@ -15,7 +15,7 @@ namespace Keel.RelayNet.StateManagement
             internal byte[] Data;
         }
 
-        public IReadOnlyCollection<NetObjectRpcState> TemporalBuffer => _temporalBuffer;
+        public ReadOnlyListView<NetObjectRpcState> TemporalBuffer => new(_temporalBuffer);
 
         private readonly List<NetObjectRpcState> _temporalBuffer = new();
 

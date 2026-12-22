@@ -36,7 +36,7 @@ namespace Keel.RelayNet.StateManagement
         public IReadOnlyCollection<byte[]> IncomingStateChangeRequests => _incomingStateChangeRequests;
         private readonly Queue<byte[]> _incomingStateChangeRequests = new();
 
-        public IReadOnlyDictionary<NetObjectUid, NetObjectSceneIdentity> UnregisteredSceneObjects => _unregisteredSceneObjects;
+        public ReadOnlyDictionaryView<NetObjectUid, NetObjectSceneIdentity> UnregisteredSceneObjects => new(_unregisteredSceneObjects);
         private readonly Dictionary<NetObjectUid, NetObjectSceneIdentity> _unregisteredSceneObjects = new();
 
         private readonly Dictionary<NetObjectUid, float> _lastObjectOwnershipValidationTimeLookup = new();

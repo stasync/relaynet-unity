@@ -9,7 +9,7 @@ namespace Keel.RelayNet.StateManagement.Snapshots
         public readonly NetWorldId Id;
         public readonly float Time;
         public readonly float LocalTime;
-        public readonly IReadOnlyDictionary<NetObjectUid, NetObjectStateSnapshot> Objects;
+        public readonly ReadOnlyDictionaryView<NetObjectUid, NetObjectStateSnapshot> Objects;
         public readonly NetWorldPlayersCollectionsSnapshot Players;
         public readonly NetworkPropertiesSnapshot Properties;
 
@@ -25,7 +25,7 @@ namespace Keel.RelayNet.StateManagement.Snapshots
             foreach (var kvp in world.ObjectStates)
                 objectStates.Add(kvp.Key, kvp.Value.ToSnapshot());
 
-            Objects = objectStates;
+            Objects = new(objectStates);
 
             Players = world.Players.ToSnapshot();
             Properties = world.Properties.ToSnapshot();

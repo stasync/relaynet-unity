@@ -10,7 +10,7 @@ namespace Keel.RelayNet.StateManagement
     {
         #region State
 
-        public IReadOnlyCollection<NetWorldPlayer> All => _playersCollection.Values;
+        public Dictionary<ClientUid, NetWorldPlayer>.ValueCollection All => _playersCollection.Values;
         private Dictionary<ClientUid, NetWorldPlayer> _playersCollection = new();
 
         #endregion

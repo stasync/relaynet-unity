@@ -6,7 +6,7 @@ namespace Keel.RelayNet.StateManagement.Snapshots
     {
         public readonly ClientUid LocalPlayerUid;
         public readonly ClientUid MasterClientUid;
-        public readonly IReadOnlyDictionary<ClientUid, NetWorldPlayerSnapshot> PlayersCollection;
+        public readonly ReadOnlyDictionaryView<ClientUid, NetWorldPlayerSnapshot> PlayersCollection;
 
         internal NetWorldPlayersCollectionsSnapshot(NetWorldPlayersCollection collection)
         {
@@ -17,7 +17,7 @@ namespace Keel.RelayNet.StateManagement.Snapshots
             foreach (var worldPlayer in collection.All)
                 playersCollection.Add(worldPlayer.Uid, worldPlayer.ToSnapshot());
 
-            PlayersCollection = playersCollection;
+            PlayersCollection = new(playersCollection);
         }
 
         public int GetSize()
