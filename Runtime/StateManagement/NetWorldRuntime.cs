@@ -324,7 +324,8 @@ namespace Keel.RelayNet.StateManagement
             {
                 // Update remotes.
                 {
-                    foreach (var clientUid in new List<ClientUid>(remotePlayersUpdateRequests.Keys))
+                    using (var clientUids = NetListPool<ClientUid>.RentKeys(remotePlayersUpdateRequests))
+                    foreach (var clientUid in clientUids)
                     {
                         var snapshot = remotePlayersUpdateRequests[clientUid];
                         var player = Players.Get(clientUid);
@@ -374,7 +375,8 @@ namespace Keel.RelayNet.StateManagement
             void UpdateRemoteObjectsStates()
             {
                 // Process incoming update requests.
-                foreach (var uid in new List<NetObjectUid>(remoteObjectUpdateRequests.Keys))
+                using (var uids = NetListPool<NetObjectUid>.RentKeys(remoteObjectUpdateRequests))
+                foreach (var uid in uids)
                 {
                     var snapshot = remoteObjectUpdateRequests[uid];
 
@@ -430,7 +432,8 @@ namespace Keel.RelayNet.StateManagement
                 }
 
                 // Validate objects lifetime.
-                foreach (var uid in new List<NetObjectUid>(ObjectStates.Keys))
+                using (var uids = NetListPool<NetObjectUid>.RentKeys(ObjectStates))
+                foreach (var uid in uids)
                 {
                     var state = ObjectStates[uid];
 
@@ -450,7 +453,8 @@ namespace Keel.RelayNet.StateManagement
             // Update RPC requests - calling rpc without authority.
             void UpdateRpcRequestsWithoutAuthority()
             {
-                foreach (var uid in new List<NetObjectUid>(ObjectStates.Keys))
+                using (var uids = NetListPool<NetObjectUid>.RentKeys(ObjectStates))
+                foreach (var uid in uids)
                 {
                     var state = ObjectStates[uid];
                     foreach (var request in state.RpcWithoutAuthorityRequests)
@@ -469,7 +473,8 @@ namespace Keel.RelayNet.StateManagement
                 // Process unregistered scene objects.
                 if (Players.LocalPlayer != null && Players.LocalPlayer.IsMaster() && _unregisteredSceneObjects.Count > 0)
                 {
-                    foreach (var uid in new List<NetObjectUid>(_unregisteredSceneObjects.Keys))
+                    using (var uids = NetListPool<NetObjectUid>.RentKeys(_unregisteredSceneObjects))
+                    foreach (var uid in uids)
                     {
                         var sceneIdentity = _unregisteredSceneObjects[uid];
 
@@ -484,7 +489,8 @@ namespace Keel.RelayNet.StateManagement
                 }
 
                 // Update and send local objects.
-                foreach (var uid in new List<NetObjectUid>(ObjectStates.Keys))
+                using (var uids = NetListPool<NetObjectUid>.RentKeys(ObjectStates))
+                foreach (var uid in uids)
                 {
                     var state = ObjectStates[uid];
 
@@ -530,7 +536,8 @@ namespace Keel.RelayNet.StateManagement
                 // Cleanup validation lookup times.
                 if (_lastObjectOwnershipValidationTimeLookup.Count > 0)
                 {
-                    foreach (var uid in new List<NetObjectUid>(_lastObjectOwnershipValidationTimeLookup.Keys))
+                    using (var uids = NetListPool<NetObjectUid>.RentKeys(_lastObjectOwnershipValidationTimeLookup))
+                    foreach (var uid in uids)
                     {
                         if (Time >= _lastObjectOwnershipValidationTimeLookup[uid])
                             _lastObjectOwnershipValidationTimeLookup.Remove(uid);
@@ -598,7 +605,8 @@ namespace Keel.RelayNet.StateManagement
                     _nextOwnershipDistributionUpdateTime = Time + OWNERSHIP_DISTRIBUTION_UPDATE_RATE;
 
                     // Iterate over the objects to request ownership.
-                    foreach (var uid in new List<NetObjectUid>(ObjectStates.Keys))
+                    using (var uids = NetListPool<NetObjectUid>.RentKeys(ObjectStates))
+                    foreach (var uid in uids)
                     {
                         var state = ObjectStates[uid];
 
@@ -743,7 +751,8 @@ namespace Keel.RelayNet.StateManagement
 
             PlayerRemoved(removedPlayerSnapshot);
 
-            foreach (var objectUid in new List<NetObjectUid>(ObjectStates.Keys))
+            using (var objectUids = NetListPool<NetObjectUid>.RentKeys(ObjectStates))
+            foreach (var objectUid in objectUids)
             {
                 var state = ObjectStates[objectUid];
 

@@ -111,7 +111,8 @@ namespace Keel.RelayNet.StateManagement
             MasterPlayer = null;
 
             // Remove.
-            foreach (var clientUid in new List<ClientUid>(_playersCollection.Keys))
+            using (var clientUids = NetListPool<ClientUid>.RentKeys(_playersCollection))
+            foreach (var clientUid in clientUids)
             {
                 if (!snapshot.PlayersCollection.ContainsKey(clientUid))
                     _playersCollection.Remove(clientUid);

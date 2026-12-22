@@ -225,7 +225,8 @@ namespace Keel.RelayNet.StateManagement
             }
 
             // Remove absent objects.
-            foreach (var objectUid in new List<NetObjectUid>(_currentObjectStates.Keys))
+            using (var objectUids = NetListPool<NetObjectUid>.RentKeys(_currentObjectStates))
+            foreach (var objectUid in objectUids)
             {
                 if (!snapshot.Objects.ContainsKey(objectUid))
                     RemoveObject(objectUid);
