@@ -432,7 +432,7 @@ namespace Keel.RelayNet.StateManagement
                     }
 
                 // Validate objects lifetime.
-                using (var uids = NoAllocKeys<NetObjectUid>.Rent(ObjectStates))
+                using (var uids = GetNetObjectIteratorNoAlloc())
                     foreach (var uid in uids)
                     {
                         var state = ObjectStates[uid];
@@ -453,7 +453,7 @@ namespace Keel.RelayNet.StateManagement
             // Update RPC requests - calling rpc without authority.
             void UpdateRpcRequestsWithoutAuthority()
             {
-                using var uids = NoAllocKeys<NetObjectUid>.Rent(ObjectStates);
+                using var uids = GetNetObjectIteratorNoAlloc();
                 foreach (var uid in uids)
                 {
                     var state = ObjectStates[uid];
@@ -489,7 +489,7 @@ namespace Keel.RelayNet.StateManagement
                 }
 
                 // Update and send local objects.
-                using (var uids = NoAllocKeys<NetObjectUid>.Rent(ObjectStates))
+                using (var uids = GetNetObjectIteratorNoAlloc())
                     foreach (var uid in uids)
                     {
                         var state = ObjectStates[uid];
@@ -605,7 +605,7 @@ namespace Keel.RelayNet.StateManagement
                     _nextOwnershipDistributionUpdateTime = Time + OWNERSHIP_DISTRIBUTION_UPDATE_RATE;
 
                     // Iterate over the objects to request ownership.
-                    using var uids = NoAllocKeys<NetObjectUid>.Rent(ObjectStates);
+                    using var uids = GetNetObjectIteratorNoAlloc();
                     foreach (var uid in uids)
                     {
                         var state = ObjectStates[uid];
@@ -751,7 +751,7 @@ namespace Keel.RelayNet.StateManagement
 
             PlayerRemoved(removedPlayerSnapshot);
 
-            using var objectUids = NoAllocKeys<NetObjectUid>.Rent(_currentObjectStates);
+            using var objectUids = GetNetObjectIteratorNoAlloc();
             foreach (var objectUid in objectUids)
             {
                 var state = ObjectStates[objectUid];
