@@ -288,6 +288,16 @@ namespace Keel.RelayNet.Editor
             var history = world.HistoryBuffer;
 
             NetDebugEditorGUI.Section("Recorded");
+
+            EditorGUI.BeginChangeCheck();
+            var record = EditorGUILayout.Toggle(new GUIContent("Record", "Keep the world's last 10 seconds to play back. Turning it off drops them."), world.RecordsHistory);
+            if (EditorGUI.EndChangeCheck())
+                world.RecordsHistory = record;
+
+            // Recording is off by default, and every Play Mode starts a new world.
+            if (!world.RecordsHistory)
+                EditorGUILayout.HelpBox("Recording is off. Turn on Record before you reproduce a bug to play back its last 10 seconds.", MessageType.Info);
+
             NetDebugEditorGUI.Row("Length", $"{history.LengthInSeconds:0.0} s in {history.Count} snapshots");
             NetDebugEditorGUI.Row("Size", $"{NetDebugFormat.Bytes(history.Size)}, {NetDebugFormat.Bytes(history.AverageFrameSize)} per snapshot");
 

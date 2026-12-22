@@ -11,7 +11,7 @@ The tracks below are ordered by priority. Within each track, items name the code
 - **Per-tick collections.** `NetWorldRuntime` creates four new dictionaries and queues at the start of every world update (marked `// TODO: Avoid allocations.`). It also copies key collections with `new List<>(… .Keys)` so it can iterate while changing them, in nine places.
 - **A new array per message.** Every outgoing message is copied out with `_writer.ToArray()` before `DataSendRequested`. Every incoming payload is read into a new array with `ReadBytesAndSize()`, in `RelaySession` and in the snapshot readers.
 - **Snapshots per object.** Each tick, every object the client owns is turned into a `NetObjectStateSnapshot`, with a new list for its RPC buffer and a new array for its data. Each player becomes a `NetWorldPlayerSnapshot`, with a new list of tag objects.
-- **History.** The runtime world stores a full `NetWorldSnapshot` every tick and keeps 10 seconds of them, so about 100 snapshots are alive at any time.
+- **History.** While it records (`RecordsHistory`, off by default), the runtime world stores a full `NetWorldSnapshot` every tick and keeps 10 seconds of them, so about 100 snapshots are alive at any time.
 - **RPC calls.** Passing a method group as `Action<byte[]>` creates a new delegate on every call, and every payload is a new `byte[]`.
 
 **Direction:**
@@ -84,7 +84,7 @@ Generated code is easy to read and debug, which is why source generators are pre
 
 - **Controls.** The API is index-based (`MoveToSnapshot(int)`, `FindLastSnapshotIndexAndPeekNext`, `GetRemainTimeFromSnapshot`) and stops or disposes itself at the end (`autoDestroy`). Add time-based controls: `Duration`, `Time`, `Seek(time)`, `Play`, `Pause`, `Speed`, looping, and an event when it ends.
 - **Smooth playback.** The replay jumps from snapshot to snapshot at 10 Hz, and only behaviours that interpolate on their own look smooth. Interpolate between snapshots in the replay itself.
-- **Recording.** History is always on, always 10 seconds long, and stores a full snapshot per tick, about 100 snapshots alive at a time (see Zero GC allocations). `Replicate()` copies all of it. Make recording optional, with a configurable length, store it compactly (deltas, a ring buffer), and let a replay read the recording without copying.
+- **Recording.** History is off until `RecordsHistory` turns it on. It's always 10 seconds long, and stores a full snapshot per tick, about 100 snapshots alive at a time (see Zero GC allocations). `Replicate()` copies all of it. Make the length configurable, store the recording compactly (deltas, a ring buffer), and let a replay read it without copying.
 - **Saved replays.** Snapshots are already serializable. Add saving a recording to a file and loading it, for match replays and bug reports.
 - **Replay mode for behaviours.** Replayed objects run their behaviours as remote objects. Behaviours that talk to the session or send RPCs need to know they're in a replay; `NetWorld.IsReplica` exists, but nothing tells behaviours about it. Add a clear signal, such as a property on the behaviour or a callback.
 - **Physics.** The replay's physics scene is never simulated, so physics-driven visuals, such as ragdolls, don't move. Add an option to step it.

@@ -114,7 +114,9 @@ Every client can read `NormalizedLifetime` to fade or shrink the object as it ex
 
 ## Show a kill cam
 
-A kill cam replays the last few seconds of the match from the killer's side. The world records the last 10 seconds of its state, and `Replicate()` turns that history into a `NetWorldReplica`, a separate world with its own GameObjects. The live world keeps running and recording while the replay plays.
+A kill cam replays the last few seconds of the match from the killer's side. The world can record the last 10 seconds of its state, and `Replicate()` turns that history into a `NetWorldReplica`, a separate world with its own GameObjects. The live world keeps running and recording while the replay plays.
+
+Recording is off by default, because it stores a snapshot of the whole world every tick. Turn it on when the match starts, with `session.MainWorld.RecordsHistory = true`. `Replicate()` throws while the history is empty, so the component below checks it first.
 
 This component plays a kill cam on the camera it's on. Call `Play` when the local player dies, with the killer's object id:
 
@@ -199,9 +201,9 @@ A replay copies the history when you create it. To replay a moment later on, suc
 
 ## Step back through a bug
 
-When something goes wrong in play mode, such as an object jumping or a value going out of sync, the last 10 seconds are still in the world's history. The **Debug Window** replays them:
+When something goes wrong in play mode, such as an object jumping or a value going out of sync, the world's history can still hold the last 10 seconds. The **Debug Window** replays them:
 
-1. Open **Tools > RelayNet > Debug Window** before you reproduce the bug.
+1. Open **Tools > RelayNet > Debug Window**, enter Play Mode, and turn on **Record** in the **History** tab before you reproduce the bug. Recording is off by default, and each Play Mode starts with it off, unless the game turns it on.
 2. Within 10 seconds of the bug, press **Play back** in the **History** tab. The replay copies the history at that moment, so the live game can keep running.
 3. Under **Playback**, press **Pause**, then step with **< Previous** and **Next >**, or drag the **Snapshot** slider.
 4. Inspect the replayed objects in the Hierarchy and the Scene view, and their states in the window.

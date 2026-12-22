@@ -23,7 +23,7 @@ The window has four tabs:
 - **Objects**: every object, sorted by id, in its owner's color. Search by id, prefab or owner, and filter to yours or remote ones. A remote object shows how long ago its owner last updated it. Click an object to see its data, its size and its RPCs on the right. They stay in place while objects come and go in the list, and if the object is removed, they say so. Drag the line between the two to resize them.
   - Double-click an object, or press **Select** in its details, to select its GameObject in the Hierarchy. The other way round, selecting an object's GameObject in the Hierarchy or the Scene view shows the object here.
   - **Copy JSON** in the tab's toolbar copies the whole world as JSON: its properties, its players and all of its objects. An object's details have their own **Copy JSON**, for that object alone. The JSON is for reading and diffing: a data field's value is the text the window shows.
-- **History**: the world's last 10 seconds of history. **Play back** replays them in a separate world that you can pause, step through and scrub. Its objects show the way the Objects tab shows them.
+- **History**: the world's last 10 seconds of history. Recording is off by default: turn on **Record** to keep them, or set `RecordsHistory` from the game. Turning it off drops what was recorded. **Play back** replays them in a separate world that you can pause, step through and scrub. Its objects show the way the Objects tab shows them.
 
 ## The in-game overlay
 

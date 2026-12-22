@@ -450,7 +450,7 @@ namespace Keel.RelayNet.Debug
             Row("Time", $"{world.Time:0.0} s");
             Row("Objects", world.ObjectStates.Count.ToString());
             Row("Pending updates", world.IncomingStateChangeRequests.Count.ToString());
-            Row("History", $"{world.HistoryBuffer.Count} snapshots, {world.HistoryBuffer.LengthInSeconds:0.0} s, {NetDebugFormat.Bytes(world.HistoryBuffer.Size)}");
+            Row("History", world.RecordsHistory ? $"{world.HistoryBuffer.Count} snapshots, {world.HistoryBuffer.LengthInSeconds:0.0} s, {NetDebugFormat.Bytes(world.HistoryBuffer.Size)}" : "Off");
 
             GUILayout.Space(6f);
             if (GUILayout.Button("Reset counters"))

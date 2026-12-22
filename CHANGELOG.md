@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `NetWorldRuntime.RecordsHistory` turns the world's history recording on and off. The debug window's History tab has a **Record** toggle for it.
+
+### Changed
+
+- Worlds no longer record history by default. Recording stores a snapshot of the whole world every tick, and kept about 100 of them alive even when nothing replayed them. For a kill cam or an instant replay, set `session.MainWorld.RecordsHistory = true` when the match starts. To step back through a bug, turn on **Record** in the debug window's History tab before you reproduce it.
+- `NetWorldRuntime.Replicate()` throws `InvalidOperationException` when the history is empty. It used to return a replica that threw `NullReferenceException` on its first `Update`.
+
 ## 0.4.2 - 2026-11-12
 
 ### Fixed

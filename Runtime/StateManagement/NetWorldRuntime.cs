@@ -42,6 +42,24 @@ namespace Keel.RelayNet.StateManagement
         private readonly Dictionary<NetObjectUid, float> _lastObjectOwnershipValidationTimeLookup = new();
 
         public readonly NetWorldHistoryBuffer HistoryBuffer = new();
+
+        /// <summary>
+        /// Whether the world records its last 10 seconds into <see cref="HistoryBuffer"/>, for <see cref="Replicate"/>.
+        /// Off by default: recording stores a snapshot of the whole world every tick. Turning it off drops what was
+        /// recorded.
+        /// </summary>
+        public bool RecordsHistory
+        {
+            get => _recordsHistory;
+            set
+            {
+                _recordsHistory = value;
+                if (!value)
+                    HistoryBuffer.Clear();
+            }
+        }
+
+        private bool _recordsHistory;
         private readonly Func<ClientUid> _masterClientUidProvider;
         private readonly NetWriter _writer = new();
         private readonly NetReader _reader = new();
@@ -603,6 +621,9 @@ namespace Keel.RelayNet.StateManagement
         {
             base.OnBeforeExecuteView(worldDelta);
 
+            if (!_recordsHistory)
+                return;
+
             HistoryBuffer.Enqueue(ToSnapshot(worldDelta));
             while (HistoryBuffer.LengthInSeconds > HISTORY_BUFFER_MAX_LENGTH_IN_SECONDS)
                 HistoryBuffer.Dequeue();
@@ -670,9 +691,15 @@ namespace Keel.RelayNet.StateManagement
         /// <summary>
         /// Create another world that replays this world's history buffer.
         /// </summary>
+        /// <exception cref="InvalidOperationException">The history is empty, such as when <see cref="RecordsHistory"/> is off.</exception>
         public NetWorldReplica Replicate()
         {
             EnsureValid();
+
+            // A replica of an empty history has no snapshot to restore, and throws on its first update.
+            if (HistoryBuffer.Count == 0)
+                throw new InvalidOperationException($"Unable to replicate world '{Name}'. Its history is empty: set {nameof(RecordsHistory)} to record it.");
+
             return new NetWorldReplica(runtime: this);
         }
 
