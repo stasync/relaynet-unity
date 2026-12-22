@@ -65,6 +65,12 @@ namespace Keel.RelayNet.StateManagement
         private readonly NetReader _reader = new();
         private readonly HashSet<NetObjectUid> _objectSendBlacklist = new();
 
+        // What the current tick received, sorted by kind. Used only inside OnUpdateWorldState, and empty between ticks.
+        private readonly Dictionary<ClientUid, NetWorldPlayerSnapshot> _remotePlayersUpdateRequests = new();
+        private readonly Dictionary<NetObjectUid, NetObjectStateSnapshot> _remoteObjectUpdateRequests = new();
+        private readonly Queue<byte[]> _remoteWorldDataUpdateRequests = new();
+        private readonly Queue<byte[]> _remoteObjectOwnershipValidationsUpdateRequests = new();
+
         private float _lastUpdateTime;
         private float _localUpdateTime;
         private float _nextOwnershipDistributionUpdateTime;
@@ -124,11 +130,12 @@ namespace Keel.RelayNet.StateManagement
         {
             base.OnUpdateWorldState(worldDelta);
 
-            // TODO: Avoid allocations.
-            var remotePlayersUpdateRequests = new Dictionary<ClientUid, NetWorldPlayerSnapshot>();
-            var remoteObjectUpdateRequests = new Dictionary<NetObjectUid, NetObjectStateSnapshot>();
-            var remoteWorldDataUpdateRequests = new Queue<byte[]>();
-            var remoteObjectOwnershipValidationsUpdateRequests = new Queue<byte[]>();
+            // The same collections every tick. Cleared first in case an exception cut the previous tick short.
+            var remotePlayersUpdateRequests = _remotePlayersUpdateRequests;
+            var remoteObjectUpdateRequests = _remoteObjectUpdateRequests;
+            var remoteWorldDataUpdateRequests = _remoteWorldDataUpdateRequests;
+            var remoteObjectOwnershipValidationsUpdateRequests = _remoteObjectOwnershipValidationsUpdateRequests;
+            ClearUpdateRequests();
 
             TrySendWorldData();
 
@@ -140,6 +147,9 @@ namespace Keel.RelayNet.StateManagement
             UpdateRpcRequestsWithoutAuthority();
             UpdateLocalObjectState();
             UpdateObjectOwnershipDistribution();
+
+            // Don't keep this tick's payloads alive until the next one.
+            ClearUpdateRequests();
 
             #region Internal
 
@@ -615,6 +625,14 @@ namespace Keel.RelayNet.StateManagement
             }
 
             #endregion
+        }
+
+        private void ClearUpdateRequests()
+        {
+            _remotePlayersUpdateRequests.Clear();
+            _remoteObjectUpdateRequests.Clear();
+            _remoteWorldDataUpdateRequests.Clear();
+            _remoteObjectOwnershipValidationsUpdateRequests.Clear();
         }
 
         protected override void OnBeforeExecuteView(float worldDelta)
