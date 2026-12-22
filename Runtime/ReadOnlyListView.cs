@@ -9,6 +9,13 @@ namespace Keel.RelayNet
     /// </summary>
     public readonly struct ReadOnlyListView<T> : IReadOnlyList<T>
     {
+        private static readonly List<T> s_empty = new();
+
+        /// <summary>
+        /// An empty view. Every one shares the same list: nothing can add to it through a view.
+        /// </summary>
+        internal static ReadOnlyListView<T> Empty => new(s_empty);
+
         private readonly List<T> _list;
 
         internal ReadOnlyListView(List<T> list) =>

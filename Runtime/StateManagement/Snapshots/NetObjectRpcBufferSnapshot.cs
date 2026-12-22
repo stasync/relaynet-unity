@@ -9,6 +9,12 @@ namespace Keel.RelayNet.StateManagement.Snapshots
 
         internal NetObjectRpcBufferSnapshot(NetObjectRpcBuffer state)
         {
+            if (state.TemporalBuffer.Count == 0)
+            {
+                TemporalBuffer = ReadOnlyListView<NetObjectRpcStateSnapshot>.Empty;
+                return;
+            }
+
             var temporalBuffer = new List<NetObjectRpcStateSnapshot>(state.TemporalBuffer.Count);
             foreach (var rpc in state.TemporalBuffer)
                 temporalBuffer.Add(rpc.ToSnapshot());
@@ -19,6 +25,12 @@ namespace Keel.RelayNet.StateManagement.Snapshots
         internal NetObjectRpcBufferSnapshot(NetReader reader)
         {
             var temporalBufferLength = reader.ReadPackedUInt32();
+            if (temporalBufferLength == 0)
+            {
+                TemporalBuffer = ReadOnlyListView<NetObjectRpcStateSnapshot>.Empty;
+                return;
+            }
+
             var temporalBuffer = new List<NetObjectRpcStateSnapshot>((int)temporalBufferLength);
             for (var index = 0; index < temporalBufferLength; index++)
                 temporalBuffer.Add(new NetObjectRpcStateSnapshot(reader));

@@ -10,6 +10,13 @@ namespace Keel.RelayNet
     /// </summary>
     public readonly struct ReadOnlyDictionaryView<TKey, TValue> : IReadOnlyDictionary<TKey, TValue>
     {
+        private static readonly Dictionary<TKey, TValue> s_empty = new();
+
+        /// <summary>
+        /// An empty view. Every one shares the same dictionary: nothing can add to it through a view.
+        /// </summary>
+        internal static ReadOnlyDictionaryView<TKey, TValue> Empty => new(s_empty);
+
         private readonly Dictionary<TKey, TValue> _dictionary;
 
         internal ReadOnlyDictionaryView(Dictionary<TKey, TValue> dictionary) =>

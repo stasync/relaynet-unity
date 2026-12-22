@@ -9,6 +9,13 @@ namespace Keel.RelayNet
     /// </summary>
     public readonly struct ReadOnlySetView<T> : IReadOnlyCollection<T>
     {
+        private static readonly HashSet<T> s_empty = new();
+
+        /// <summary>
+        /// An empty view. Every one shares the same set: nothing can add to it through a view.
+        /// </summary>
+        internal static ReadOnlySetView<T> Empty => new(s_empty);
+
         private readonly HashSet<T> _set;
 
         internal ReadOnlySetView(HashSet<T> set) =>
